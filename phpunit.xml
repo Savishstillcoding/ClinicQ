@@ -18,13 +18,19 @@
         </include>
     </source>
     <php>
-        <env name="APP_ENV" value="testing"/>
+        <!-- <server> as well as <env>: Docker puts APP_ENV/DB_* in $_SERVER, which Laravel reads first. -->
+        <server name="APP_ENV" value="testing" force="true"/>
+        <env name="APP_ENV" value="testing" force="true"/>
         <env name="APP_MAINTENANCE_DRIVER" value="file"/>
         <env name="BCRYPT_ROUNDS" value="4"/>
         <env name="BROADCAST_CONNECTION" value="null"/>
         <env name="CACHE_STORE" value="array"/>
-        <env name="DB_CONNECTION" value="sqlite"/>
-        <env name="DB_DATABASE" value=":memory:"/>
+        <!-- MySQL everywhere: tests use a separate clinicq_test database.
+             force="true" so Docker's DB_DATABASE=clinicq can never point tests at dev data. -->
+        <server name="DB_CONNECTION" value="mysql" force="true"/>
+        <env name="DB_CONNECTION" value="mysql" force="true"/>
+        <server name="DB_DATABASE" value="clinicq_test" force="true"/>
+        <env name="DB_DATABASE" value="clinicq_test" force="true"/>
         <env name="DB_URL" value=""/>
         <env name="MAIL_MAILER" value="array"/>
         <env name="QUEUE_CONNECTION" value="sync"/>

@@ -15,6 +15,14 @@ return new class extends Migration
             $table->id();
             $table->string('name');
             $table->string('email')->unique();
+            // Philippine mobile number, e.g. 09171234567 (kept for SMS later).
+            $table->string('phone', 20)->nullable();
+            // patient | staff | admin. Set only by the system, never from the sign-up form.
+            $table->string('role', 20)->default('patient')->index();
+            // Filled when the patient links Telegram (Milestone 3).
+            $table->string('telegram_chat_id', 64)->nullable()->unique();
+            // RA 10173: record when the patient accepted the privacy notice.
+            $table->timestamp('privacy_accepted_at')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->string('password');
             $table->rememberToken();

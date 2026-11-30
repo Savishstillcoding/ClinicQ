@@ -1,0 +1,74 @@
+# Development: code is bind-mounted, so edits show up instantly.
+#   docker compose up -d --build
+#   docker compose exec app php artisan migrate --seed
+#   App:        http://localhost:8080
+#   phpMyAdmin: http://localhost:8082
+services:
+  app:
+    build:
+      context: .
+      target: dev
+      args:
+        UID: ${UID:-1000}
+        GID: ${GID:-1000}
+    volumes:
+      - ./:/var/www/html
+    environment:
+      # These override .env so the same .env works in Laragon (127.0.0.1) and Docker (db).
+      DB_CONNECTION: mysql
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: ${DOCKER_DB_DATABASE:-clinicq}
+      DB_USERNAME: ${DOCKER_DB_USERNAME:-clinicq}
+      DB_PASSWORD: ${DOCKER_DB_PASSWORD:-secret}
+      RUN_MIGRATIONS: ${RUN_MIGRATIONS:-false}
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [clinicq]
+
+  web:
+    image: nginx:1.27-alpine
+    ports:
+      - "${WEB_PORT:-8080}:80"
+    volumes:
+      - ./:/var/www/html:ro
+      - ./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+    depends_on: [app]
+    networks: [clinicq]
+
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: ${DOCKER_DB_DATABASE:-clinicq}
+      MYSQL_USER: ${DOCKER_DB_USERNAME:-clinicq}
+      MYSQL_PASSWORD: ${DOCKER_DB_PASSWORD:-secret}
+      MYSQL_ROOT_PASSWORD: ${DOCKER_DB_ROOT_PASSWORD:-rootsecret}
+    ports:
+      - "127.0.0.1:${DB_FORWARD_PORT:-3307}:3306"
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./docker/mysql/my.cnf:/etc/mysql/conf.d/my.cnf:ro
+      # Creates the clinicq_test database used by `php artisan test` (first start only).
+      - ./docker/mysql/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-p${DOCKER_DB_ROOT_PASSWORD:-rootsecret}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [clinicq]
+
+  phpmyadmin:
+    image: phpmyadmin:5
+    ports:
+      - "127.0.0.1:8082:80"
+    environment:
+      PMA_HOST: db
+    depends_on: [db]
+    networks: [clinicq]
+
+volumes:
+  db-data:
+
+networks:
+  clinicq:
