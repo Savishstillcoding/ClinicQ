@@ -15,13 +15,16 @@ class DashboardController extends Controller
         // A patient can hold one upcoming booking at a time (see AppointmentController::store).
         $upcoming = $user->appointments()->upcoming()->orderBy('starts_at')->first();
 
-        // Everything else, newest first: past visits and cancelled bookings.
+        // Everything else, newest first: past visits, check-ins and cancelled bookings.
         $history = $user->appointments()
             ->when($upcoming, fn ($q) => $q->whereKeyNot($upcoming->id))
             ->latest('starts_at')
             ->limit(10)
             ->get();
 
-        return view('patient.dashboard', compact('upcoming', 'history'));
+        // Today's line: the number being served and this patient's own number, if checked in.
+        $queue = QueueController::state($user);
+
+        return view('patient.dashboard', compact('upcoming', 'history', 'queue'));
     }
 }

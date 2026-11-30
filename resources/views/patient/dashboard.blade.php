@@ -4,6 +4,11 @@
     <div class="wrap patient">
         <h1 class="page-title">Hello, {{ \Illuminate\Support\Str::words(auth()->user()->name, 1, '') }}</h1>
 
+        {{-- Checked in today: the ticket is the most important thing, so it goes first. --}}
+        @if ($queue['mine'])
+            @include('patient.partials.ticket')
+        @endif
+
         @if ($upcoming)
             <x-month-calendar :month="$upcoming->starts_at" :circled="[$upcoming->starts_at->toDateString() => 'your check-up at '.$upcoming->starts_at->format('g:i A')]" class="patient-calendar">
                 Your check-up day is circled in red.
@@ -34,33 +39,24 @@
             <p class="fine-print">Monday to Friday, from tomorrow up to two weeks ahead.</p>
         @endif
 
-        <section class="ticket" aria-labelledby="ticket-heading">
-            <h2 id="ticket-heading" class="visually-hidden">Today's line</h2>
-            <div class="ticket-cell">
-                <span class="ticket-label">Now serving</span>
-                <span class="ticket-number is-empty">None yet</span>
-            </div>
-            <div class="ticket-cell ticket-cell-you">
-                <span class="ticket-label">Your number</span>
-                <span class="ticket-number is-empty">None yet</span>
-            </div>
-            <p class="ticket-note">You get a number when you arrive at the clinic on your booked day.</p>
-        </section>
+        @unless ($queue['mine'])
+            @include('patient.partials.ticket')
+        @endunless
 
         <section aria-labelledby="appointments-heading">
-            <h2 id="appointments-heading" class="section-heading">Past and cancelled</h2>
+            <h2 id="appointments-heading" class="section-heading">Earlier bookings</h2>
             @if ($history->isEmpty())
-                <p class="empty">Nothing here yet. Your past check-ups and cancelled bookings show here.</p>
+                <p class="empty">Nothing here yet. Your past visits and cancelled bookings show here.</p>
             @else
                 <ul class="history">
                     @foreach ($history as $appointment)
                         <li @class(['is-cancelled' => $appointment->status === \App\Enums\AppointmentStatus::Cancelled])>
                             <span class="history-when">{{ $appointment->starts_at->format('D, M j, Y · g:i A') }}</span>
                             <span class="history-status">
-                                @if ($appointment->status === \App\Enums\AppointmentStatus::Cancelled)
-                                    Cancelled
-                                @else
+                                @if ($appointment->status === \App\Enums\AppointmentStatus::Booked)
                                     {{ $appointment->starts_at->isPast() ? 'Past' : 'Booked' }}
+                                @else
+                                    {{ $appointment->status->label() }}
                                 @endif
                             </span>
                             @if ($appointment->reason)

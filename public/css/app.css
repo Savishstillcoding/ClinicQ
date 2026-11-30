@@ -267,6 +267,11 @@ input[aria-invalid=true], textarea[aria-invalid=true] { border-color: var(--red-
 .ticket-number { display: block; font-size: 3.6rem; font-weight: 800; font-stretch: var(--condensed); line-height: 1; }
 .ticket-cell-you .ticket-number { color: var(--red); }
 .ticket-note { grid-column: 1 / -1; margin: 0; padding: .5rem .9rem; border-top: 1px solid var(--ink); font-size: .9rem; }
+.ticket.is-close .ticket-note { background: var(--red); color: #fff; font-weight: 800; font-size: 1rem; transition: background-color .3s ease-out; }
+.ticket.is-close { border-color: var(--red); }
+.ticket.is-close .ticket-cell + .ticket-cell { border-left-color: var(--red); }
+.ticket.is-close .ticket-note { border-top-color: var(--red); }
+.patient .page-title + .ticket { margin-top: 0; margin-bottom: 1.5rem; }
 .patient .ticket { margin-top: 2rem; }
 
 /* Your next check-up: the circled day written out, like a note under the calendar. */
@@ -346,6 +351,25 @@ textarea { min-height: 6rem; resize: vertical; }
 .serving-number.is-empty, .ticket-number.is-empty { color: var(--ink-soft); font-size: 1.9rem; line-height: 1.2; padding: .35rem 0 .45rem; }
 .serving-name { color: var(--ink-soft); }
 .serving-actions { display: grid; grid-template-columns: 1fr 1fr; gap: .75rem; }
+.serving-actions form { margin: 0; }
+.serving-name strong { color: var(--ink); font-size: 1.15rem; }
+.walkin { margin-top: 1rem; }
+.walkin .field { margin-bottom: 1rem; }
+.board-link { margin-top: 1.5rem; font-size: .95rem; color: var(--ink-soft); }
+.board-link a { font-weight: 800; }
+
+.ledger-number { font-weight: 800; font-stretch: var(--condensed); font-size: 1.5rem; line-height: 1; font-variant-numeric: tabular-nums; }
+.ledger tr.is-next td { background: var(--green-wash); }
+.ledger tr.is-next td:last-child { font-weight: 800; color: var(--green-deep); }
+.ledger form { margin: 0; }
+.ledger .button { min-height: 2.75rem; padding: .4rem .9rem; }
+.arrived { font-weight: 800; color: var(--green-deep); white-space: nowrap; }
+
+.skipped { list-style: none; margin: 0; padding: 0; }
+.skipped li { display: grid; grid-template-columns: 3.5rem 1fr auto; align-items: center; gap: .75rem; padding: .6rem 0; border-bottom: 1px solid var(--grid); }
+.skipped .ledger-number { color: var(--red-deep); }
+.skipped form { margin: 0; }
+.skipped .button { min-height: 2.75rem; padding: .4rem .9rem; }
 
 .ledger { width: 100%; border-collapse: collapse; }
 .ledger th { text-align: left; font-size: .85rem; font-weight: 800; text-transform: uppercase; padding: .5rem .6rem; border-bottom: 2px solid var(--ink); }
@@ -403,6 +427,21 @@ textarea { min-height: 6rem; resize: vertical; }
 /* A status message (for example "Welcome") arrives once. */
 .notice-success { animation: notice-in .4s var(--ease-out) both; }
 @keyframes notice-in { from { opacity: 0; transform: translateY(-6px); } }
+
+/* ---------- Waiting-room board (/board, for a TV) ---------- */
+/* One huge number, readable from the back of the room; the next few below it. */
+.board { display: flex; flex-direction: column; min-height: 100vh; }
+.board-band { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: .9rem clamp(1rem, 3vw, 2.5rem); background: var(--green); color: #fff; }
+.board-date { font-weight: 800; font-size: clamp(1rem, 2.2vw, 1.6rem); }
+.board-main { flex: 1; display: grid; align-content: center; gap: 2rem; padding: 2rem clamp(1rem, 3vw, 2.5rem); }
+@media (min-width: 60rem) { .board-main { grid-template-columns: 3fr 2fr; align-items: center; } }
+.board-label { margin: 0 0 .5rem; font-size: clamp(1.2rem, 2.6vw, 2.2rem); font-weight: 800; text-transform: uppercase; border-bottom: 3px solid var(--ink); padding-bottom: .3rem; }
+.board-number { margin: 0; font-size: clamp(8rem, 30vw, 26rem); font-weight: 800; font-stretch: var(--condensed); line-height: .85; color: var(--red); font-variant-numeric: tabular-nums; }
+.board-number.is-empty { color: var(--ink-soft); }
+.board-next-list { list-style: none; margin: 0; padding: 0; }
+.board-next-list li { font-size: clamp(3rem, 8vw, 6.5rem); font-weight: 800; font-stretch: var(--condensed); line-height: 1.05; border-bottom: 1px solid var(--grid); font-variant-numeric: tabular-nums; }
+.board-next-list li.is-empty { font-size: clamp(1.4rem, 3vw, 2.2rem); color: var(--ink-soft); padding: .5rem 0; }
+.board-foot { padding: 1rem clamp(1rem, 3vw, 2.5rem); border-top: 1px solid var(--rule-faint); font-size: clamp(1rem, 1.8vw, 1.4rem); }
 
 @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { transition-duration: .01ms !important; animation-duration: .01ms !important; animation-delay: 0s !important; }

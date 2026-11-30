@@ -1,15 +1,22 @@
 <?php
 
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\BoardController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\DashboardController as PatientDashboardController;
+use App\Http\Controllers\Patient\QueueController as PatientQueueController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
+use App\Http\Controllers\Staff\QueueController as StaffQueueController;
 use Illuminate\Support\Facades\Route;
 
 // ---------- Public ----------
 Route::view('/', 'home')->name('home');
 Route::view('/privacy', 'privacy')->name('privacy');
+
+// Waiting-room screen: numbers only, no names, so it needs no log-in.
+Route::get('/board', [BoardController::class, 'show'])->name('board');
+Route::get('/board.json', [BoardController::class, 'data'])->name('board.data');
 
 // ---------- Guests only (logged-in users are sent to their dashboard) ----------
 Route::middleware('guest')->group(function () {
@@ -33,11 +40,21 @@ Route::middleware(['auth', 'role:patient'])->prefix('my')->name('patient.')->gro
         ->middleware('throttle:10,1')->name('appointments.store');
     Route::post('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])
         ->name('appointments.cancel');
+
+    // Today's line, polled by the patient page every few seconds.
+    Route::get('/queue.json', [PatientQueueController::class, 'data'])->name('queue.data');
 });
 
 // ---------- Staff (admin can also use the staff screens) ----------
 Route::middleware(['auth', 'role:staff,admin'])->prefix('staff')->name('staff.')->group(function () {
     Route::get('/', StaffDashboardController::class)->name('dashboard');
+
+    // Today's line: check in, walk-ins, Call next, Skip, Recall.
+    Route::post('/queue/check-in/{appointment}', [StaffQueueController::class, 'checkIn'])->name('queue.check-in');
+    Route::post('/queue/walk-in', [StaffQueueController::class, 'walkIn'])->name('queue.walk-in');
+    Route::post('/queue/call-next', [StaffQueueController::class, 'callNext'])->name('queue.call-next');
+    Route::post('/queue/skip', [StaffQueueController::class, 'skip'])->name('queue.skip');
+    Route::post('/queue/{entry}/recall', [StaffQueueController::class, 'recall'])->name('queue.recall');
 });
 
 // ---------- Admin ----------
