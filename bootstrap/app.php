@@ -12,7 +12,15 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        $middleware->alias([
+            'role' => \App\Http\Middleware\EnsureRole::class,
+        ]);
+
+        // A logged-in user who opens /login or /register goes to their own dashboard.
+        $middleware->redirectUsersTo(fn (Request $request) => $request->user()->homeRoute());
+
+        // Render terminates HTTPS at its proxy; trust it so URLs and secure cookies are right.
+        $middleware->trustProxies(at: '*');
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

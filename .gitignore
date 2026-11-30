@@ -28,3 +28,12 @@ Thumbs.db
 ClinicQ-kickoff-prompt.md
 CLAUDE.md
 AGENTS.md
+.env.prod
+.impeccable/tmp/
+
+# Local notes and design docs (not pushed)
+CHANGELOG.md
+DESIGN.md
+PRODUCT.md
+.claude/
+.impeccable/
