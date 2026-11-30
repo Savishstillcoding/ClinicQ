@@ -35,6 +35,7 @@
 
             <section aria-labelledby="line-heading">
                 <h2 id="line-heading" class="section-heading">Waiting list</h2>
+                <div class="table-scroll">
                 <table class="ledger">
                     <thead>
                         <tr>
@@ -51,7 +52,56 @@
                         </tr>
                     </tbody>
                 </table>
+                </div>
             </section>
         </div>
+
+        <section aria-labelledby="bookings-heading">
+            <h2 id="bookings-heading" class="section-heading">
+                Bookings{{ $day->isToday() ? ' today' : '' }}<span class="bookings-date">{{ $day->format('l, F j') }}</span>
+            </h2>
+
+            <nav class="day-nav" aria-label="Choose a day">
+                <a href="{{ route('staff.dashboard', ['date' => $day->copy()->subDay()->toDateString()]) }}">Previous day</a>
+                @unless ($day->isToday())
+                    <a href="{{ route('staff.dashboard') }}">Today</a>
+                @endunless
+                <a href="{{ route('staff.dashboard', ['date' => $day->copy()->addDay()->toDateString()]) }}">Next day</a>
+            </nav>
+
+            <div class="table-scroll">
+            <table class="ledger">
+                <caption class="visually-hidden">Booked check-ups on {{ $day->format('l, F j, Y') }}</caption>
+                <thead>
+                    <tr>
+                        <th scope="col">Time</th>
+                        <th scope="col">Patient</th>
+                        <th scope="col">Mobile</th>
+                        <th scope="col">What it's for</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($bookings as $booking)
+                        <tr>
+                            <td class="ledger-time">{{ $booking->starts_at->format('g:i A') }}</td>
+                            <td>{{ $booking->user->name }}</td>
+                            <td>
+                                @if ($booking->user->phone)
+                                    <a href="tel:{{ $booking->user->phone }}">{{ $booking->user->phone }}</a>
+                                @else
+                                    Not given
+                                @endif
+                            </td>
+                            <td>{{ $booking->reason ?: 'Not given' }}</td>
+                        </tr>
+                    @empty
+                        <tr>
+                            <td colspan="4" class="ledger-empty">No check-ups booked for this day.</td>
+                        </tr>
+                    @endforelse
+                </tbody>
+            </table>
+            </div>
+        </section>
     </div>
 @endsection
