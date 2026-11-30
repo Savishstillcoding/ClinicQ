@@ -48,6 +48,14 @@ document.addEventListener('DOMContentLoaded', () => {
     const errors = document.getElementById('form-errors');
     if (errors) errors.focus();
 
+    // "Are you sure?" before forms that undo something (for example cancelling a check-up).
+    // Without JavaScript the form still works; it just skips the question.
+    document.querySelectorAll('form[data-confirm]').forEach((form) => {
+        form.addEventListener('submit', (event) => {
+            if (!window.confirm(form.dataset.confirm)) event.preventDefault();
+        });
+    });
+
     // Show / hide password buttons (helps older patients check what they typed).
     document.querySelectorAll('[data-toggle-password]').forEach((button) => {
         const input = document.getElementById(button.dataset.togglePassword);

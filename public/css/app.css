@@ -267,6 +267,55 @@ input[aria-invalid=true], textarea[aria-invalid=true] { border-color: var(--red-
 .ticket-number { display: block; font-size: 3.6rem; font-weight: 800; font-stretch: var(--condensed); line-height: 1; }
 .ticket-cell-you .ticket-number { color: var(--red); }
 .ticket-note { grid-column: 1 / -1; margin: 0; padding: .5rem .9rem; border-top: 1px solid var(--ink); font-size: .9rem; }
+.patient .ticket { margin-top: 2rem; }
+
+/* Your next check-up: the circled day written out, like a note under the calendar. */
+.booking { border: 2px solid var(--ink); padding: 1rem 1rem 1.1rem; }
+.booking-label { font-size: .85rem; font-weight: 800; text-transform: uppercase; margin-bottom: .4rem; }
+.booking-when { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .9rem; margin-bottom: .6rem; font-weight: 800; font-stretch: var(--condensed); line-height: 1; }
+.booking-day { font-size: 2.3rem; text-transform: uppercase; }
+.booking-time { font-size: 2.3rem; color: var(--red); font-variant-numeric: tabular-nums; }
+.booking-reason { margin-bottom: .5rem; overflow-wrap: anywhere; }
+.booking-note { color: var(--ink-soft); font-size: .95rem; }
+.booking-cancel { margin: 0; }
+
+/* Past and cancelled */
+.history { list-style: none; margin: 0; padding: 0; }
+.history li { display: grid; grid-template-columns: 1fr auto; gap: .15rem 1rem; padding: .85rem 0; border-bottom: 1px solid var(--grid); }
+.history-when { font-weight: 700; font-variant-numeric: tabular-nums; }
+.history-status { font-size: .85rem; font-weight: 800; text-transform: uppercase; color: var(--ink-soft); }
+.history-reason { grid-column: 1 / -1; color: var(--ink-soft); overflow-wrap: anywhere; }
+.history li.is-cancelled .history-when { text-decoration: line-through; text-decoration-thickness: 2px; color: var(--ink-soft); }
+.history li.is-cancelled .history-status { color: var(--red-deep); }
+
+/* ---------- Booking: pick a day ---------- */
+/* Each open day as a row off a desk calendar: big numeral, weekday, free count. */
+.day-list { list-style: none; margin: 1.5rem 0 0; padding: 0; border-top: 2px solid var(--ink); }
+.day-list li { border-bottom: 1px solid var(--grid); }
+.day-row { display: grid; grid-template-columns: 3.75rem 1fr auto; align-items: center; gap: 0 .9rem; min-height: 4.5rem; padding: .5rem .25rem; color: var(--ink); text-decoration: none; transition: background-color .15s ease-out; }
+a.day-row:hover { background: var(--green-wash); color: var(--ink); }
+.day-num { font-size: 3rem; font-weight: 800; font-stretch: var(--condensed); line-height: 1; text-align: center; font-variant-numeric: tabular-nums; }
+.day-name { display: flex; flex-direction: column; font-size: 1.2rem; font-weight: 800; line-height: 1.15; }
+.day-month { font-size: .9rem; font-weight: 400; color: var(--ink-soft); }
+.day-free { font-size: .95rem; font-weight: 700; color: var(--green-deep); text-align: right; }
+a.day-row .day-free { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: .18em; }
+.day-row.is-full { background: var(--wash); color: var(--ink-soft); }
+.day-row.is-full .day-free { color: var(--ink-soft); text-transform: uppercase; font-weight: 800; }
+
+/* ---------- Booking: pick a time ---------- */
+.slots { border: 0; margin: 0 0 1.5rem; padding: 0; min-width: 0; }
+.slots legend { padding: 0; margin-bottom: .5rem; font-size: 1.3rem; font-weight: 800; font-stretch: 80%; text-transform: uppercase; }
+.slot-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: .5rem; }
+@media (min-width: 30rem) { .slot-grid { grid-template-columns: repeat(4, 1fr); } }
+.slot { position: relative; margin: 0; font-weight: 400; }
+/* The real radio stays in the page (keyboard, screen readers); the box beside it is what you see. */
+.slot input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.slot span { display: flex; align-items: center; justify-content: center; min-height: 3.4rem; border: 2px solid var(--ink); font-size: 1.15rem; font-weight: 800; font-variant-numeric: tabular-nums; transition: background-color .15s ease-out, color .15s ease-out; }
+.slot:hover span { background: var(--green-wash); }
+.slot input:checked + span { background: var(--green); border-color: var(--green); color: #fff; }
+.slot input:focus-visible + span { outline: 3px solid var(--focus); outline-offset: 2px; }
+.optional { font-weight: 400; color: var(--ink-soft); }
+textarea { min-height: 6rem; resize: vertical; }
 
 /* ---------- Staff dashboard (desk computer) ---------- */
 .staff { padding-bottom: 1rem; }
@@ -291,6 +340,7 @@ input[aria-invalid=true], textarea[aria-invalid=true] { border-color: var(--red-
 }
 
 .staff-grid { display: grid; gap: 0 3.5rem; }
+.staff-grid > * { min-width: 0; }   /* let the columns shrink to the screen instead of pushing it wider */
 @media (min-width: 60rem) { .staff-grid { grid-template-columns: 20rem 1fr; align-items: start; } }
 .serving-number { font-size: 7rem; font-weight: 800; font-stretch: var(--condensed); line-height: .9; margin: .5rem 0; color: var(--ink); }
 .serving-number.is-empty, .ticket-number.is-empty { color: var(--ink-soft); font-size: 1.9rem; line-height: 1.2; padding: .35rem 0 .45rem; }
@@ -301,6 +351,17 @@ input[aria-invalid=true], textarea[aria-invalid=true] { border-color: var(--red-
 .ledger th { text-align: left; font-size: .85rem; font-weight: 800; text-transform: uppercase; padding: .5rem .6rem; border-bottom: 2px solid var(--ink); }
 .ledger td { padding: .85rem .6rem; border-bottom: 1px solid var(--grid); vertical-align: top; }
 .ledger-empty { color: var(--ink-soft); text-align: center; padding: 2rem 1rem !important; }
+.ledger-time { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* Staff: bookings by day */
+.bookings-date { display: block; font-size: 1.05rem; font-weight: 700; font-stretch: 100%; letter-spacing: normal; word-spacing: normal; color: var(--ink-soft); margin-top: .25rem; }
+.day-nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; margin: .5rem 0 1rem; font-weight: 800; }
+.day-nav a { display: inline-block; padding: .5rem 0; }
+@media (max-width: 40rem) {
+    /* Staff tables scroll sideways on a phone instead of squeezing names into slivers. */
+    .table-scroll { overflow-x: auto; }
+    .table-scroll .ledger { min-width: 34rem; }
+}
 
 /* ---------- Admin ---------- */
 .admin { max-width: 44rem; padding-bottom: 1rem; }

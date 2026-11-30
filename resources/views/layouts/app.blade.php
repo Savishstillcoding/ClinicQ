@@ -8,7 +8,7 @@
     <title>{{ isset($title) ? $title.' · ' : '' }}ClinicQ</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="preload" href="{{ asset('fonts/archivo-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=11">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=12">
 </head>
 <body class="{{ $bodyClass ?? '' }}">
     <a class="skip-link" href="#main">Skip to main content</a>
@@ -44,6 +44,11 @@
                 <p class="notice notice-success" role="status">{{ session('status') }}</p>
             </div>
         @endif
+        @if (session('error'))
+            <div class="wrap">
+                <p class="notice notice-error" role="alert">{{ session('error') }}</p>
+            </div>
+        @endif
 
         @yield('content')
     </main>
@@ -55,6 +60,6 @@
         </div>
     </footer>
 
-    <script src="{{ asset('js/app.js') }}?v=11" defer></script>
+    <script src="{{ asset('js/app.js') }}?v=12" defer></script>
 </body>
 </html>
