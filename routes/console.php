@@ -1,10 +1,16 @@
 <?php
 
 use App\Enums\Role;
+use App\Models\Appointment;
+use App\Models\QueueEntry;
 use App\Models\User;
+use App\Support\ClinicSchedule;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
 
+use function Laravel\Prompts\confirm;
 use function Laravel\Prompts\password;
 use function Laravel\Prompts\select;
 use function Laravel\Prompts\text;
@@ -44,3 +50,127 @@ Artisan::command('clinicq:create-admin', function () {
 
     return 0;
 })->purpose('Create a staff or admin account (or promote an existing one)');
+
+/*
+ * Demo data for the presentation. Run it on the morning of the demo:
+ *
+ *   php artisan clinicq:demo-data                    (local database)
+ *   php artisan clinicq:demo-data --env=backup       (TiDB, from your laptop)
+ *
+ * It only ever touches accounts whose email ends in @demo.clinicq.test.
+ * Each run deletes the old demo accounts (and their bookings and numbers)
+ * and makes them again, so it is safe to run more than once.
+ * --clear-line also empties TODAY's line (walk-ins left over from rehearsal).
+ */
+Artisan::command('clinicq:demo-data {--clear-line : Also empty today\'s line, walk-ins included} {--force : Do not ask first}', function () {
+    $domain = '@demo.clinicq.test';
+    $password = 'demo-patient';
+    $connection = config('database.default');
+    $database = config("database.connections.{$connection}.database");
+
+    $this->line("This resets the demo accounts in the <comment>{$database}</comment> database.");
+    if ($this->option('clear-line')) {
+        $this->line('It also <comment>empties today\'s line</comment>, walk-ins included.');
+    }
+    if (! $this->option('force') && ! confirm('Go ahead?', default: false)) {
+        $this->info('Nothing changed.');
+
+        return 0;
+    }
+
+    $today = today();
+
+    DB::transaction(function () use ($domain, $today) {
+        $demoIds = User::where('email', 'like', '%'.$domain)->pluck('id');
+
+        // Numbers first: their links to users and bookings would otherwise just be emptied.
+        QueueEntry::whereIn('user_id', $demoIds)->delete();
+        if ($this->option('clear-line')) {
+            QueueEntry::where('queue_date', $today->toDateString())->delete();
+        }
+        User::whereIn('id', $demoIds)->delete(); // their bookings go with them (cascade)
+    });
+
+    $make = function (string $name, string $slug) use ($domain, $password): User {
+        $user = new User([
+            'name' => $name,
+            'email' => $slug.$domain,
+            'phone' => '0917'.str_pad((string) (abs(crc32($slug)) % 10000000), 7, '0', STR_PAD_LEFT),
+            'password' => $password,
+            'privacy_accepted_at' => now(),
+        ]);
+        $user->forceFill(['email_verified_at' => now()])->save(); // role stays patient
+
+        return $user;
+    };
+
+    $book = function (User $user, Carbon $day, string $time, string $reason): void {
+        $appointment = new Appointment([
+            'starts_at' => Carbon::createFromFormat('!Y-m-d H:i', $day->toDateString().' '.$time),
+            'reason' => $reason,
+        ]);
+        $user->appointments()->save($appointment);
+    };
+
+    // ---------- Today: bookings the staff can check in during the demo ----------
+    $todayPeople = [
+        ['Juan dela Cruz', 'juan', 'Cough and colds for three days'],
+        ['Maria Santos', 'maria', 'Blood pressure check'],
+        ['Nena Reyes', 'nena', 'Follow-up for diabetes'],
+        ['Pedro Garcia', 'pedro', 'Fever since last night'],
+        ['Ana Villanueva', 'ana', 'Prenatal check-up'],
+    ];
+    $made = [];
+
+    if (ClinicSchedule::isOpenOn($today)) {
+        $free = ClinicSchedule::freeTimes($today);
+        foreach ($todayPeople as $i => [$name, $slug, $reason]) {
+            $user = $make($name, $slug);
+            if (isset($free[$i])) {
+                $book($user, $today, $free[$i], $reason);
+                $made[] = [$name, $slug.$domain, 'today '.Carbon::createFromFormat('H:i', $free[$i])->format('g:i A')];
+            } else {
+                $made[] = [$name, $slug.$domain, 'no booking (today is full)'];
+            }
+        }
+    } else {
+        $this->warn('The clinic is closed today, so there are no bookings to check in. Run this again on an open day.');
+        foreach ($todayPeople as [$name, $slug]) {
+            $make($name, $slug);
+            $made[] = [$name, $slug.$domain, 'no booking (closed today)'];
+        }
+    }
+
+    // ---------- Coming days: make the calendar look used ----------
+    // The first bookable day fills up completely (it shows "Full"), the next one about half.
+    $filler = ['Rosa Mendoza', 'Carlos Bautista', 'Liza Aquino', 'Ramon Torres', 'Joy Ramos', 'Ben Castillo',
+        'Grace Flores', 'Noel Navarro', 'Tess Domingo', 'Mark Pascual', 'Cora Valdez', 'Jun Salazar',
+        'Elena Cruz', 'Dante Ocampo', 'Mila Garcia', 'Rey Soriano', 'Luz Manalo', 'Arnel Diaz',
+        'Fe Morales', 'Toto Lim', 'Belen Tan', 'Rico Santiago', 'Nora Gomez', 'Jessa Rivera'];
+    $reasons = ['Check-up', 'Cough', 'Blood pressure check', 'Follow-up', 'Headache', 'Vaccination', 'Skin rash', 'Stomach ache'];
+    $days = ClinicSchedule::bookableDays()->take(2)->values();
+    $n = 0;
+
+    foreach ($days as $d => $day) {
+        $times = ClinicSchedule::freeTimes($day);
+        if ($d === 1) {
+            $times = array_values(array_filter($times, fn ($t, $k) => $k % 2 === 0, ARRAY_FILTER_USE_BOTH));
+        }
+        foreach ($times as $time) {
+            if (! isset($filler[$n])) {
+                break 2;
+            }
+            $slug = 'patient'.($n + 1);
+            $book($make($filler[$n], $slug), $day, $time, $reasons[$n % count($reasons)]);
+            $n++;
+        }
+    }
+
+    $this->newLine();
+    $this->table(['Demo patient', 'Log in with', 'Booking'], $made);
+    $this->line("Every demo patient's password is <comment>{$password}</comment>.");
+    $this->line("Also made {$n} more patients with bookings on the next open days, so the calendar looks used.");
+    $this->info('Demo data is ready.');
+
+    return 0;
+})->purpose('Reset the demo patients and bookings (only @demo.clinicq.test accounts)');
