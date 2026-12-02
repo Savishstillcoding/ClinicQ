@@ -89,6 +89,53 @@ class ClinicSchedule
         return $days;
     }
 
+    /**
+     * Open days staff may move a booking to: from today (patients start tomorrow)
+     * to the end of the booking window.
+     *
+     * @return Collection<int, Carbon>
+     */
+    public static function staffDays(): Collection
+    {
+        $days = collect();
+        for ($day = today(); $day->lte(self::lastBookableDay()); $day = $day->copy()->addDay()) {
+            if (self::isOpenOn($day)) {
+                $days->push($day);
+            }
+        }
+
+        return $days;
+    }
+
+    /**
+     * Free times staff may move a booking to on a day: free, and still ahead of
+     * the clock if the day is today.
+     *
+     * @return list<string>
+     */
+    public static function staffFreeTimes(CarbonInterface $day): array
+    {
+        $free = self::freeTimes($day);
+        if (Carbon::parse($day)->isToday()) {
+            $now = now()->format('H:i');
+            $free = array_values(array_filter($free, fn ($t) => $t > $now));
+        }
+
+        return $free;
+    }
+
+    /** A time staff may move a booking to (taken or not). */
+    public static function isStaffBookable(CarbonInterface $startsAt): bool
+    {
+        $day = Carbon::parse($startsAt)->startOfDay();
+
+        return $day->betweenIncluded(today(), self::lastBookableDay())
+            && self::isOpenOn($day)
+            && in_array($startsAt->format('H:i'), self::slotTimes(), true)
+            && (int) $startsAt->format('s') === 0
+            && Carbon::parse($startsAt)->isFuture();
+    }
+
     /** A day the patient may pick: inside the window and open. */
     public static function isBookableDay(CarbonInterface $date): bool
     {

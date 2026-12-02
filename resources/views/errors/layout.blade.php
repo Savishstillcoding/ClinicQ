@@ -11,7 +11,7 @@
     <meta name="robots" content="noindex">
     <title>@yield('title') · ClinicQ</title>
     <link rel="icon" href="/favicon.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/css/app.css?v=16">
+    <link rel="stylesheet" href="/css/app.css?v=17">
 </head>
 <body>
     <header class="masthead">
