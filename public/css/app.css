@@ -466,3 +466,11 @@ textarea { min-height: 6rem; resize: vertical; }
 .error-code { margin: 0; font-size: 6rem; line-height: .9; font-weight: 800; font-stretch: var(--condensed); color: var(--red); font-variant-numeric: tabular-nums; }
 .error-page .page-title { margin-top: .75rem; }
 .error-actions { margin: 1.75rem 0 1rem; }
+
+/* ---------- Booking: check and confirm ---------- */
+.review { margin-top: 1.25rem; }
+.review-list { margin: .75rem 0 0; }
+.review-list div { display: grid; grid-template-columns: 7.5rem 1fr; gap: .75rem; padding: .6rem 0; border-top: 1px solid var(--grid); }
+.review-list dt { font-weight: 800; }
+.review-list dd { margin: 0; overflow-wrap: anywhere; }
+.review-actions { margin: .75rem 0 0; }
