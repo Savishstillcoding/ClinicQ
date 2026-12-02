@@ -8,6 +8,7 @@ use App\Http\Controllers\Patient\DashboardController as PatientDashboardControll
 use App\Http\Controllers\Patient\QueueController as PatientQueueController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\QueueController as StaffQueueController;
+use App\Http\Controllers\Admin\StaffController as AdminStaffController;
 use Illuminate\Support\Facades\Route;
 
 // ---------- Public ----------
@@ -59,5 +60,7 @@ Route::middleware(['auth', 'role:staff,admin'])->prefix('staff')->name('staff.')
 
 // ---------- Admin ----------
 Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::view('/', 'admin.dashboard')->name('dashboard');
+    Route::get('/', [AdminStaffController::class, 'index'])->name('dashboard');
+    Route::post('/staff', [AdminStaffController::class, 'store'])->name('staff.store');
+    Route::post('/staff/{user}/remove', [AdminStaffController::class, 'destroy'])->name('staff.remove');
 });
