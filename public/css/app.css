@@ -474,3 +474,9 @@ textarea { min-height: 6rem; resize: vertical; }
 .review-list dt { font-weight: 800; }
 .review-list dd { margin: 0; overflow-wrap: anywhere; }
 .review-actions { margin: .75rem 0 0; }
+
+/* ---------- Staff: move a booking ---------- */
+.move-link { display: block; margin-top: .35rem; font-weight: 700; font-size: .95rem; }
+.moving { margin: 1rem 0 1.5rem; }
+.moving p { margin: 0 0 .3rem; }
+.moving-from { font-weight: 800; }

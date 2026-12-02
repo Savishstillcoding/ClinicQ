@@ -8,6 +8,7 @@ use App\Http\Controllers\Patient\DashboardController as PatientDashboardControll
 use App\Http\Controllers\Patient\QueueController as PatientQueueController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\QueueController as StaffQueueController;
+use App\Http\Controllers\Staff\RescheduleController;
 use App\Http\Controllers\Admin\StaffController as AdminStaffController;
 use Illuminate\Support\Facades\Route;
 
@@ -58,6 +59,10 @@ Route::middleware(['auth', 'role:staff,admin'])->prefix('staff')->name('staff.')
     Route::post('/queue/call-next', [StaffQueueController::class, 'callNext'])->name('queue.call-next');
     Route::post('/queue/skip', [StaffQueueController::class, 'skip'])->name('queue.skip');
     Route::post('/queue/{entry}/recall', [StaffQueueController::class, 'recall'])->name('queue.recall');
+
+    // Move a booking to a new date and time.
+    Route::get('/appointments/{appointment}/move', [RescheduleController::class, 'edit'])->name('appointments.move');
+    Route::post('/appointments/{appointment}/move', [RescheduleController::class, 'update'])->name('appointments.move.update');
 });
 
 // ---------- Admin ----------

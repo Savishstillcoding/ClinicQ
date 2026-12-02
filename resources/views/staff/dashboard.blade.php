@@ -154,7 +154,12 @@
                 <tbody>
                     @forelse ($bookings as $booking)
                         <tr>
-                            <td class="ledger-time">{{ $booking->starts_at->format('g:i A') }}</td>
+                            <td class="ledger-time">
+                                {{ $booking->starts_at->format('g:i A') }}
+                                @unless ($booking->queueEntry)
+                                    <a class="move-link" href="{{ route('staff.appointments.move', $booking) }}">Move<span class="visually-hidden">: {{ $booking->user->name }}</span></a>
+                                @endunless
+                            </td>
                             <td>{{ $booking->user->name }}</td>
                             <td>
                                 @if ($booking->user->phone)

@@ -174,3 +174,39 @@ Artisan::command('clinicq:demo-data {--clear-line : Also empty today\'s line, wa
 
     return 0;
 })->purpose('Reset the demo patients and bookings (only @demo.clinicq.test accounts)');
+
+/*
+ * Set a new password for any account (for example a patient who forgot theirs):
+ *
+ *   php artisan clinicq:reset-password                 (local database)
+ *   php artisan clinicq:reset-password --env=backup    (TiDB, from your laptop)
+ *
+ * The new password is typed hidden and never printed. It also logs the account
+ * out everywhere, so an old session cannot keep using the account.
+ */
+Artisan::command('clinicq:reset-password', function () {
+    $email = text('Email of the account', required: true);
+    $user = User::where('email', $email)->first();
+
+    if (! $user) {
+        $this->error("No account uses {$email}. Check the spelling.");
+
+        return 1;
+    }
+
+    $plain = password('New password (at least 8 characters)', required: true, validate: fn ($v) => strlen($v) < 8 ? 'At least 8 characters, please.' : null);
+    $again = password('Type it again', required: true);
+
+    if ($plain !== $again) {
+        $this->error('The two passwords did not match. Nothing changed.');
+
+        return 1;
+    }
+
+    $user->forceFill(['password' => $plain, 'remember_token' => null])->save();
+    DB::table('sessions')->where('user_id', $user->id)->delete();
+
+    $this->info("New password set for {$user->name} ({$email}). They can log in with it now.");
+
+    return 0;
+})->purpose('Set a new password for an account');
