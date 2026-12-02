@@ -16,9 +16,14 @@ use Illuminate\View\View;
 class AppointmentController extends Controller
 {
     /**
-     * Booking, in two steps on one URL:
-     *   /my/book             pick a day
-     *   /my/book?date=...    pick a time on that day, add a note, confirm
+     * Booking:
+     *   GET  /my/book             pick a day
+     *   GET  /my/book?date=...    pick a time on that day and describe how you feel
+     *   POST /my/book/review      check it (nothing is saved, no slot is taken)
+     *   GET  /my/book/confirm     the summary, with Confirm and "change something"
+     *   POST /my/book             Confirm: only now is the booking saved
+     *
+     * The draft lives in the session between review and Confirm.
      */
     public function create(Request $request): View|RedirectResponse
     {
@@ -41,27 +46,60 @@ class AppointmentController extends Controller
         }
 
         $free = ClinicSchedule::freeTimes($day);
+        $draft = session('booking_draft');
 
         return view('patient.book-time', [
             'day' => $day,
+            // Coming back from the summary to change something: keep what they wrote.
+            'draft' => ($draft['date'] ?? null) === $day->toDateString() ? $draft : null,
             'morning' => array_values(array_filter($free, fn ($t) => $t < '12:00')),
             'afternoon' => array_values(array_filter($free, fn ($t) => $t >= '12:00')),
         ]);
     }
 
-    public function store(Request $request): RedirectResponse
+    /** Step 3: check the answers and show the summary. Saves nothing. */
+    public function review(Request $request): RedirectResponse
     {
-        $data = $request->validate([
-            'date' => ['required', 'date_format:Y-m-d'],
-            'time' => ['required', 'date_format:H:i'],
-            'reason' => ['nullable', 'string', 'max:255'],
-        ], [
-            'time.required' => 'Please pick a time.',
-            'reason.max' => 'Please keep the note under 255 characters.',
+        $data = $this->validated($request);
+        $startsAt = $this->startsAt($data);
+        $back = redirect()->route('patient.book', ['date' => $data['date']])->withInput();
+
+        if (! ClinicSchedule::isBookable($startsAt)) {
+            return $back->withErrors(['time' => 'That time is not open for booking. Please pick one from the list.']);
+        }
+        if (! in_array($data['time'], ClinicSchedule::freeTimes($startsAt), true)) {
+            return $back->withErrors(['time' => 'Someone just booked '.$startsAt->format('g:i A').'. Please pick another time.']);
+        }
+
+        $request->session()->put('booking_draft', [
+            'date' => $data['date'],
+            'time' => $data['time'],
+            'reason' => $data['reason'] ?? null,
         ]);
 
-        // "!" sets the seconds to zero instead of copying them from the clock.
-        $startsAt = Carbon::createFromFormat('!Y-m-d H:i', $data['date'].' '.$data['time']);
+        return redirect()->route('patient.book.confirm');
+    }
+
+    /** Step 4: the summary page. */
+    public function confirm(Request $request): View|RedirectResponse
+    {
+        $draft = $request->session()->get('booking_draft');
+        if (! $draft) {
+            return redirect()->route('patient.book');
+        }
+
+        return view('patient.book-confirm', [
+            'draft' => $draft,
+            'startsAt' => $this->startsAt($draft),
+            'user' => $request->user(),
+        ]);
+    }
+
+    /** Confirm: save the booking. */
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validated($request);
+        $startsAt = $this->startsAt($data);
         $back = redirect()->route('patient.book', ['date' => $data['date']])->withInput();
 
         // The pages only offer valid times, but a form can be edited in the browser,
@@ -94,8 +132,29 @@ class AppointmentController extends Controller
                 ->with('error', 'You already have a check-up booked. Cancel it first if you need a different time.');
         }
 
+        $request->session()->forget('booking_draft');
+
         return redirect()->route('patient.dashboard')
             ->with('status', 'Booked: '.$appointment->whenLabel().'. Please arrive 15 minutes early.');
+    }
+
+    /** @return array{date: string, time: string, reason?: ?string} */
+    private function validated(Request $request): array
+    {
+        return $request->validate([
+            'date' => ['required', 'date_format:Y-m-d'],
+            'time' => ['required', 'date_format:H:i'],
+            'reason' => ['nullable', 'string', 'max:255'],
+        ], [
+            'time.required' => 'Please pick a time.',
+            'reason.max' => 'Please keep it under 255 characters.',
+        ]);
+    }
+
+    private function startsAt(array $data): Carbon
+    {
+        // "!" sets the seconds to zero instead of copying them from the clock.
+        return Carbon::createFromFormat('!Y-m-d H:i', $data['date'].' '.$data['time']);
     }
 
     public function cancel(Request $request, Appointment $appointment): RedirectResponse

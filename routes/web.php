@@ -37,6 +37,8 @@ Route::middleware(['auth', 'role:patient'])->prefix('my')->name('patient.')->gro
 
     // Booking: pick a day, then a time (same URL, ?date=), then confirm.
     Route::get('/book', [AppointmentController::class, 'create'])->name('book');
+    Route::post('/book/review', [AppointmentController::class, 'review'])->name('book.review');
+    Route::get('/book/confirm', [AppointmentController::class, 'confirm'])->name('book.confirm');
     Route::post('/book', [AppointmentController::class, 'store'])
         ->middleware('throttle:10,1')->name('appointments.store');
     Route::post('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])
