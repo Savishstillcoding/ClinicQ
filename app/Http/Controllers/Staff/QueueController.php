@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\QueueEntry;
 use App\Support\ClinicQueue;
+use App\Support\Notify;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
@@ -70,8 +71,11 @@ class QueueController extends Controller
         return $this->back()->with('status', "{$entry->label()} {$entry->name} is back at the front of the line.");
     }
 
+    /** Every button goes back to the staff page, after telling patients who are close. */
     private function back(): RedirectResponse
     {
+        Notify::lineChanged();
+
         return redirect()->route('staff.dashboard');
     }
 }

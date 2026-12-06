@@ -2,6 +2,9 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\BoardController;
+use App\Http\Controllers\CronController;
+use App\Http\Controllers\Patient\TelegramController;
+use App\Http\Controllers\TelegramWebhookController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\DashboardController as PatientDashboardController;
@@ -19,6 +22,11 @@ Route::view('/privacy', 'privacy')->name('privacy');
 // Waiting-room screen: numbers only, no names, so it needs no log-in.
 Route::get('/board', [BoardController::class, 'show'])->name('board');
 Route::get('/board.json', [BoardController::class, 'data'])->name('board.data');
+
+// Telegram and the daily reminder trigger: each checks its own secret.
+Route::post('/telegram/webhook', TelegramWebhookController::class)->name('telegram.webhook');
+Route::get('/cron/reminders/{secret}', [CronController::class, 'reminders'])
+    ->middleware('throttle:10,1')->name('cron.reminders');
 
 // ---------- Guests only (logged-in users are sent to their dashboard) ----------
 Route::middleware('guest')->group(function () {
@@ -47,6 +55,10 @@ Route::middleware(['auth', 'role:patient'])->prefix('my')->name('patient.')->gro
 
     // Today's line, polled by the patient page every few seconds.
     Route::get('/queue.json', [PatientQueueController::class, 'data'])->name('queue.data');
+
+    // Telegram notifications.
+    Route::post('/telegram/connect', [TelegramController::class, 'connect'])->name('telegram.connect');
+    Route::post('/telegram/disconnect', [TelegramController::class, 'disconnect'])->name('telegram.disconnect');
 });
 
 // ---------- Staff (admin can also use the staff screens) ----------

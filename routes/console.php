@@ -5,6 +5,8 @@ use App\Models\Appointment;
 use App\Models\QueueEntry;
 use App\Models\User;
 use App\Support\ClinicSchedule;
+use App\Support\Notify;
+use App\Support\Telegram;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
@@ -210,3 +212,99 @@ Artisan::command('clinicq:reset-password', function () {
 
     return 0;
 })->purpose('Set a new password for an account');
+
+/*
+ * ---------- Telegram ----------
+ *
+ * clinicq:send-reminders     send tomorrow's reminders now (the live site uses /cron/reminders/<secret>)
+ * clinicq:telegram-webhook   tell Telegram where the live site is (run once, with --env=backup)
+ * clinicq:telegram-poll      on your laptop, fetch messages sent to the bot (localhost cannot get a webhook)
+ */
+Artisan::command('clinicq:send-reminders', function () {
+    if (! Telegram::isConfigured()) {
+        $this->warn('Telegram is not set up (TELEGRAM_BOT_TOKEN and TELEGRAM_BOT_USERNAME are empty). Nothing sent.');
+
+        return 0;
+    }
+
+    $sent = Notify::sendReminders();
+    $this->info("Sent {$sent} reminder".($sent === 1 ? '' : 's').' for tomorrow.');
+
+    return 0;
+})->purpose('Send the day-before reminders for tomorrow (each only once)');
+
+Artisan::command('clinicq:telegram-webhook {--url= : The live site address (default: APP_URL)} {--remove : Remove the webhook instead}', function () {
+    if (! filled(config('services.telegram.token'))) {
+        $this->error('TELEGRAM_BOT_TOKEN is empty.');
+
+        return 1;
+    }
+
+    if ($this->option('remove')) {
+        $ok = Telegram::api('deleteWebhook', ['drop_pending_updates' => true])->json('ok');
+        $ok ? $this->info('Webhook removed. You can use clinicq:telegram-poll now.') : $this->error('Telegram said no.');
+
+        return $ok ? 0 : 1;
+    }
+
+    $secret = (string) config('services.telegram.webhook_secret');
+    if (strlen($secret) < 16 || ! preg_match('/^[A-Za-z0-9_-]+$/', $secret)) {
+        $this->error('TELEGRAM_WEBHOOK_SECRET must be at least 16 letters, numbers, - or _.');
+
+        return 1;
+    }
+
+    $url = rtrim($this->option('url') ?: config('app.url'), '/').'/telegram/webhook';
+    if (! str_starts_with($url, 'https://')) {
+        $this->error("Telegram needs an https address. Got: {$url}. Pass --url=https://clinicq-qutt.onrender.com");
+
+        return 1;
+    }
+
+    $response = Telegram::api('setWebhook', [
+        'url' => $url,
+        'secret_token' => $secret,
+        'allowed_updates' => ['message'],
+        'drop_pending_updates' => true,
+    ]);
+
+    if (! $response->json('ok')) {
+        $this->error('Telegram said: '.$response->json('description', 'unknown error'));
+
+        return 1;
+    }
+
+    $this->info("Done. Telegram will send bot messages to {$url}");
+
+    return 0;
+})->purpose('Point the Telegram bot at the live site');
+
+Artisan::command('clinicq:telegram-poll {--once : Check one time and stop}', function () {
+    if (! filled(config('services.telegram.token'))) {
+        $this->error('TELEGRAM_BOT_TOKEN is empty.');
+
+        return 1;
+    }
+
+    $this->info('Listening for messages to the bot. Press Ctrl+C to stop.');
+    $offset = 0;
+
+    do {
+        $response = Telegram::api('getUpdates', ['offset' => $offset, 'timeout' => $this->option('once') ? 0 : 25], 35);
+
+        if (! $response->json('ok')) {
+            $this->error('Telegram said: '.$response->json('description', 'unknown error'));
+            $this->line('If it mentions a webhook, the bot is pointed at the live site. Use a second bot for your laptop, or run clinicq:telegram-webhook --remove.');
+
+            return 1;
+        }
+
+        foreach ($response->json('result', []) as $update) {
+            $offset = $update['update_id'] + 1;
+            Telegram::handleUpdate($update);
+            $this->line('Handled: '.data_get($update, 'message.text', '(not a text message)'));
+        }
+    } while (! $this->option('once'));
+
+    return 0;
+})->purpose('On your laptop: receive messages sent to the bot');

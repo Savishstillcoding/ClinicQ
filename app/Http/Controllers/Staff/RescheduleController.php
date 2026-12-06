@@ -6,6 +6,7 @@ use App\Enums\AppointmentStatus;
 use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Support\ClinicSchedule;
+use App\Support\Notify;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -95,7 +96,8 @@ class RescheduleController extends Controller
             return $this->refuse($appointment);
         }
 
-        $moved->load('user:id,name');
+        $moved->load('user');
+        Notify::rescheduled($moved);
 
         return redirect()->route('staff.dashboard', ['date' => $startsAt->toDateString()])
             ->with('status', "Moved {$moved->user->name} to {$moved->whenLabel()}.");

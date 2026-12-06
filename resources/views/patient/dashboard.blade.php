@@ -43,6 +43,26 @@
             @include('patient.partials.ticket')
         @endunless
 
+        @if (\App\Support\Telegram::isConfigured())
+            <section class="telegram" aria-labelledby="telegram-heading">
+                <h2 id="telegram-heading" class="section-heading">Messages on Telegram</h2>
+                @if (auth()->user()->telegram_chat_id)
+                    <p><strong>Connected.</strong> We message you on Telegram when you book, the day before your check-up, and when your number is coming up.</p>
+                    <form method="POST" action="{{ route('patient.telegram.disconnect') }}" data-confirm="Stop getting ClinicQ messages on Telegram?">
+                        @csrf
+                        <button type="submit" class="button button-secondary">Disconnect Telegram</button>
+                    </form>
+                @else
+                    <p>Get a reminder the day before your check-up, and a message when your number is coming up, so you can wait outside.</p>
+                    <form method="POST" action="{{ route('patient.telegram.connect') }}">
+                        @csrf
+                        <button type="submit" class="button button-secondary button-full">Connect Telegram</button>
+                    </form>
+                    <p class="fine-print">Telegram opens. Press <strong>Start</strong> there, then come back to this page. Free, and you can stop any time.</p>
+                @endif
+            </section>
+        @endif
+
         <section aria-labelledby="appointments-heading">
             <h2 id="appointments-heading" class="section-heading">Earlier bookings</h2>
             @if ($history->isEmpty())

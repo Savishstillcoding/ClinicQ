@@ -8,7 +8,7 @@
     <title>Now serving · ClinicQ</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="preload" href="{{ asset('fonts/archivo-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=17">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=18">
 </head>
 {{-- The waiting-room screen: put it on a TV or a spare laptop in full screen (F11).
      Numbers only, never names, because everyone in the room can see it.
@@ -39,6 +39,6 @@
 
     <footer class="board-foot">Please wait for your number. If you missed it, tell the front desk.</footer>
 
-    <script src="{{ asset('js/app.js') }}?v=17" defer></script>
+    <script src="{{ asset('js/app.js') }}?v=18" defer></script>
 </body>
 </html>

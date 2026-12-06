@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    // ClinicQ notifications. With no token, nothing is sent and the
+    // "Connect Telegram" box does not show.
+    'telegram' => [
+        'token' => env('TELEGRAM_BOT_TOKEN'),
+        'username' => env('TELEGRAM_BOT_USERNAME'),
+        'webhook_secret' => env('TELEGRAM_WEBHOOK_SECRET'),
+    ],
+
+    // The secret in the daily reminder URL that the free external scheduler calls.
+    'cron' => [
+        'secret' => env('CRON_SECRET'),
+    ],
+
 ];
