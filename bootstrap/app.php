@@ -21,6 +21,9 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // Render terminates HTTPS at its proxy; trust it so URLs and secure cookies are right.
         $middleware->trustProxies(at: '*');
+
+        // Telegram cannot send our CSRF token; the webhook checks its own secret instead.
+        $middleware->validateCsrfTokens(except: ['telegram/webhook']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

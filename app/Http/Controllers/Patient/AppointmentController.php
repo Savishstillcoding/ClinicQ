@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Appointment;
 use App\Models\User;
 use App\Support\ClinicSchedule;
+use App\Support\Notify;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -133,6 +134,7 @@ class AppointmentController extends Controller
         }
 
         $request->session()->forget('booking_draft');
+        Notify::booked($appointment);
 
         return redirect()->route('patient.dashboard')
             ->with('status', 'Booked: '.$appointment->whenLabel().'. Please arrive 15 minutes early.');

@@ -480,3 +480,7 @@ textarea { min-height: 6rem; resize: vertical; }
 .moving { margin: 1rem 0 1.5rem; }
 .moving p { margin: 0 0 .3rem; }
 .moving-from { font-weight: 800; }
+
+/* ---------- Patient: Telegram ---------- */
+.telegram { margin-top: 2rem; }
+.telegram form { margin: .75rem 0 0; }
