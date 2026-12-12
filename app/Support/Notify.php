@@ -4,7 +4,6 @@ namespace App\Support;
 
 use App\Enums\AppointmentStatus;
 use App\Models\Appointment;
-use App\Models\QueueEntry;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -74,7 +73,7 @@ class Notify
             }
             $text = $ahead === 0
                 ? "ClinicQ: You are next. Number {$entry->label()}, please stay close to the door."
-                : "ClinicQ: Your number {$entry->label()} is coming up. ".($ahead === 1 ? '1 person' : "{$ahead} people")." ahead of you. Please stay near the clinic.";
+                : "ClinicQ: Your number {$entry->label()} is coming up. ".($ahead === 1 ? '1 person' : "{$ahead} people").' ahead of you. Please stay near the clinic.';
             self::once($entry->user, 'coming-up', 'coming-up:'.$entry->id, $entry->appointment, $text);
         }
     }

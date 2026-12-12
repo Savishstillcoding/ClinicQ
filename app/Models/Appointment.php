@@ -64,6 +64,22 @@ class Appointment extends Model
         return $this->hasOne(QueueEntry::class);
     }
 
+    /**
+     * Still "booked" after its day has passed: the patient never came.
+     * Worked out from the date, so nothing has to run overnight to mark it.
+     * (Today's booking is not missed yet: a late patient can still be checked in.)
+     */
+    public function isMissed(): bool
+    {
+        return $this->status === AppointmentStatus::Booked && $this->starts_at->lt(today());
+    }
+
+    /** What to show people: "Missed" for a past booking nobody came to, otherwise the status. */
+    public function statusLabel(): string
+    {
+        return $this->isMissed() ? 'Missed' : $this->status->label();
+    }
+
     public function isCancellable(): bool
     {
         return $this->status === AppointmentStatus::Booked && $this->starts_at->isFuture();

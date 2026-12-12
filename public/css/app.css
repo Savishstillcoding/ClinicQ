@@ -81,6 +81,7 @@ a:hover { color: var(--ink); }
     clip: rect(0 0 0 0); clip-path: inset(50%); white-space: nowrap;
 }
 .skip-link { position: absolute; left: -9999px; }
+.pretend-date { margin: 0; padding: .45rem 1rem; background: #ffe066; color: var(--ink); border-bottom: 2px solid var(--ink); font-size: .9rem; text-align: center; }
 .skip-link:focus { left: 1rem; top: 1rem; z-index: 50; background: var(--paper); color: var(--ink); padding: .6rem 1rem; border: 2px solid var(--ink); }
 
 .wrap { width: 100%; max-width: 72rem; margin: 0 auto; padding: 0 1.15rem; }
@@ -396,6 +397,39 @@ textarea { min-height: 6rem; resize: vertical; }
 .reading ul { padding-left: 1.25rem; }
 .reading li + li { margin-top: .4rem; }
 
+/* ---------- Privacy notice pop-up (first visit, or the footer link) ---------- */
+.privacy-dialog {
+    width: min(36rem, calc(100vw - 2rem));
+    max-height: calc(100dvh - 2rem);
+    padding: 0;
+    display: none;
+    flex-direction: column;
+    background: var(--paper);
+    color: var(--ink);
+    border: 2px solid var(--ink);
+    border-top: .6rem solid var(--green);
+    border-radius: 0;
+    box-shadow: 0 1.5rem 3rem rgba(20, 23, 20, .35);
+}
+.privacy-dialog[open] { display: flex; }
+.privacy-dialog::backdrop { background: rgba(20, 23, 20, .6); }
+.privacy-dialog-body { overflow-y: auto; padding: 1.25rem 1.25rem .5rem; }
+.privacy-dialog-title { margin: 0 0 .35rem; font-size: 2rem; font-weight: 800; font-stretch: var(--condensed); line-height: 1; }
+.privacy-dialog .lead { margin: 0 0 .5rem; font-size: 1rem; }
+.privacy-dialog .reading { max-width: none; padding: 0; }
+.privacy-dialog .reading h2 { font-size: 1.15rem; margin: 1.1rem 0 .3rem; }
+.privacy-dialog .reading p, .privacy-dialog .reading ul { margin-top: 0; }
+.privacy-dialog-actions {
+    display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.25rem;
+    padding: 1rem 1.25rem; border-top: 1px solid var(--grid); background: var(--wash);
+}
+@media (prefers-reduced-motion: no-preference) {
+    .privacy-dialog[open] { animation: privacy-in .35s var(--ease-out) both; }
+    .privacy-dialog[open]::backdrop { animation: privacy-fade .35s ease-out both; }
+}
+@keyframes privacy-in { from { opacity: 0; transform: translateY(1rem); } }
+@keyframes privacy-fade { from { opacity: 0; } }
+
 /* ---------- Colophon ---------- */
 .colophon { margin-top: 4rem; border-top: 1px solid var(--rule-faint); font-size: .9rem; color: var(--ink-soft); }
 .colophon-row { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1rem; padding-top: 1rem; padding-bottom: 1.5rem; }
@@ -451,6 +485,7 @@ textarea { min-height: 6rem; resize: vertical; }
 .team-email, .team-role { display: block; overflow-wrap: anywhere; }
 .team-role { color: var(--ink-soft); font-size: .95rem; }
 .team form { margin: 0; }
+.team-actions { display: flex; flex-wrap: wrap; gap: .5rem; }
 .role-choice { border: 0; padding: 0; margin: 0 0 1.5rem; }
 .role-choice legend { font-weight: 700; margin-bottom: .5rem; padding: 0; }
 .role-choice label { display: flex; gap: .6rem; align-items: center; min-height: 2.75rem; font-weight: 400; }

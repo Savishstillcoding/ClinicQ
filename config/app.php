@@ -68,6 +68,14 @@ return [
     'timezone' => env('APP_TIMEZONE', 'Asia/Manila'),
 
     /*
+    | Pretend date, for trying the app on your laptop (local only, ignored anywhere else).
+    | APP_FAKE_DATE=2026-12-15 makes ClinicQ act as if today is that day, with the real
+    | time of day, so you can check in a booking without waiting for its day. Leave empty
+    | to use the real date. See AppServiceProvider.
+    */
+    'fake_date' => env('APP_FAKE_DATE'),
+
+    /*
     |--------------------------------------------------------------------------
     | Application Locale Configuration
     |--------------------------------------------------------------------------

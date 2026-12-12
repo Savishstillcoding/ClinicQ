@@ -14,7 +14,8 @@
             </div>
         </header>
 
-        <dl class="counts">
+        {{-- data-live-region: public/js/app.js re-fetches this page every 5 seconds and swaps these in. --}}
+        <dl class="counts" data-live-region="counts">
             <div><dt>Waiting</dt><dd>{{ $counts['waiting'] }}</dd></div>
             <div><dt>Skipped</dt><dd>{{ $counts['skipped'] }}</dd></div>
             <div><dt>Done</dt><dd>{{ $counts['done'] }}</dd></div>
@@ -23,7 +24,7 @@
 
         <div class="staff-grid">
             <div>
-                <section class="serving" aria-labelledby="serving-heading">
+                <section class="serving" aria-labelledby="serving-heading" data-live-region="serving">
                     <h2 id="serving-heading" class="section-heading">Now serving</h2>
                     @if ($serving)
                         <p class="serving-number">{{ $serving->label() }}</p>
@@ -73,7 +74,7 @@
             </div>
 
             <div>
-                <section aria-labelledby="line-heading">
+                <section aria-labelledby="line-heading" data-live-region="line">
                     <h2 id="line-heading" class="section-heading">Waiting list</h2>
                     <div class="table-scroll">
                         <table class="ledger">
@@ -106,23 +107,25 @@
                     </div>
                 </section>
 
-                @if ($skipped->isNotEmpty())
-                    <section aria-labelledby="skipped-heading">
-                        <h2 id="skipped-heading" class="section-heading">Skipped</h2>
-                        <ul class="skipped">
-                            @foreach ($skipped as $entry)
-                                <li>
-                                    <span class="ledger-number">{{ $entry->label() }}</span>
-                                    <span>{{ $entry->name }}</span>
-                                    <form method="POST" action="{{ route('staff.queue.recall', $entry) }}">
-                                        @csrf
-                                        <button type="submit" class="button button-secondary">Recall to front<span class="visually-hidden">: {{ $entry->label() }} {{ $entry->name }}</span></button>
-                                    </form>
-                                </li>
-                            @endforeach
-                        </ul>
-                    </section>
-                @endif
+                <div data-live-region="skipped">
+                    @if ($skipped->isNotEmpty())
+                        <section aria-labelledby="skipped-heading">
+                            <h2 id="skipped-heading" class="section-heading">Skipped</h2>
+                            <ul class="skipped">
+                                @foreach ($skipped as $entry)
+                                    <li>
+                                        <span class="ledger-number">{{ $entry->label() }}</span>
+                                        <span>{{ $entry->name }}</span>
+                                        <form method="POST" action="{{ route('staff.queue.recall', $entry) }}">
+                                            @csrf
+                                            <button type="submit" class="button button-secondary">Recall to front<span class="visually-hidden">: {{ $entry->label() }} {{ $entry->name }}</span></button>
+                                        </form>
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </section>
+                    @endif
+                </div>
             </div>
         </div>
 
@@ -139,7 +142,7 @@
                 <a href="{{ route('staff.dashboard', ['date' => $day->copy()->addDay()->toDateString()]) }}">Next day</a>
             </nav>
 
-            <div class="table-scroll">
+            <div class="table-scroll" data-live-region="bookings">
             <table class="ledger">
                 <caption class="visually-hidden">Booked check-ups on {{ $day->format('l, F j, Y') }}</caption>
                 <thead>
@@ -177,6 +180,8 @@
                                         @csrf
                                         <button type="submit" class="button button-primary">Check in<span class="visually-hidden">: {{ $booking->user->name }}</span></button>
                                     </form>
+                                @elseif ($booking->isMissed())
+                                    Missed
                                 @else
                                     Not yet
                                 @endif

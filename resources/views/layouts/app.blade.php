@@ -8,10 +8,18 @@
     <title>{{ isset($title) ? $title.' · ' : '' }}ClinicQ</title>
     <link rel="icon" href="{{ asset('favicon.svg') }}" type="image/svg+xml">
     <link rel="preload" href="{{ asset('fonts/archivo-latin.woff2') }}" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=18">
+    <link rel="stylesheet" href="{{ asset('css/app.css') }}?v=21">
 </head>
 <body class="{{ $bodyClass ?? '' }}">
     <a class="skip-link" href="#main">Skip to main content</a>
+
+    @if (config('app.fake_date') && app()->environment('local') && \Illuminate\Support\Carbon::hasTestNow())
+        {{-- Reminder that APP_FAKE_DATE is on (local only), so nobody forgets to turn it off. --}}
+        <p class="pretend-date" role="status">
+            Pretend date: ClinicQ thinks today is <strong>{{ today()->format('l, F j, Y') }}</strong>.
+            Remove APP_FAKE_DATE from .env to use the real date.
+        </p>
+    @endif
 
     <header class="masthead">
         <div class="wrap masthead-row">
@@ -56,10 +64,30 @@
     <footer class="colophon">
         <div class="wrap colophon-row">
             <span>ClinicQ · one line for everyone at the health center</span>
-            <a href="{{ route('privacy') }}">Privacy notice</a>
+            <a href="{{ route('privacy') }}" data-privacy-open>Privacy notice</a>
         </div>
     </footer>
 
-    <script src="{{ asset('js/app.js') }}?v=18" defer></script>
+    @unless (request()->routeIs('privacy'))
+        {{-- Privacy notice pop-up. app.js opens it on a guest's first visit (until they press
+             "I understand") and when the footer link is clicked. Without JavaScript it stays
+             hidden and the footer link goes to the /privacy page instead. --}}
+        <dialog class="privacy-dialog" id="privacy-dialog" aria-labelledby="privacy-dialog-title"
+                @guest data-privacy-first-visit @endguest>
+            <div class="privacy-dialog-body">
+                <h2 class="privacy-dialog-title" id="privacy-dialog-title">Your privacy</h2>
+                <p class="lead">ClinicQ follows the Data Privacy Act of 2012 (Republic Act No. 10173).</p>
+                <div class="reading">
+                    @include('partials.privacy-text')
+                </div>
+            </div>
+            <form method="dialog" class="privacy-dialog-actions">
+                <button type="submit" class="button button-primary" value="accept" autofocus>I understand</button>
+                <a href="{{ route('privacy') }}">Open as a full page</a>
+            </form>
+        </dialog>
+    @endunless
+
+    <script src="{{ asset('js/app.js') }}?v=21" defer></script>
 </body>
 </html>

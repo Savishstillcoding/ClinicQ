@@ -1,18 +1,20 @@
 <?php
 
+use App\Http\Controllers\Admin\PasswordController as AdminPasswordController;
+use App\Http\Controllers\Admin\StaffController as AdminStaffController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\BoardController;
 use App\Http\Controllers\CronController;
-use App\Http\Controllers\Patient\TelegramController;
-use App\Http\Controllers\TelegramWebhookController;
-use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\Patient\AppointmentController;
 use App\Http\Controllers\Patient\DashboardController as PatientDashboardController;
+use App\Http\Controllers\Patient\ProfileController;
 use App\Http\Controllers\Patient\QueueController as PatientQueueController;
+use App\Http\Controllers\Patient\TelegramController;
 use App\Http\Controllers\Staff\DashboardController as StaffDashboardController;
 use App\Http\Controllers\Staff\QueueController as StaffQueueController;
 use App\Http\Controllers\Staff\RescheduleController;
-use App\Http\Controllers\Admin\StaffController as AdminStaffController;
+use App\Http\Controllers\TelegramWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // ---------- Public ----------
@@ -53,6 +55,13 @@ Route::middleware(['auth', 'role:patient'])->prefix('my')->name('patient.')->gro
     Route::post('/appointments/{appointment}/cancel', [AppointmentController::class, 'cancel'])
         ->name('appointments.cancel');
 
+    // My details: name, mobile number, password.
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile');
+    Route::post('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    // At most 5 tries a minute: slows down someone guessing the current password.
+    Route::post('/profile/password', [ProfileController::class, 'updatePassword'])
+        ->middleware('throttle:5,1')->name('profile.password');
+
     // Today's line, polled by the patient page every few seconds.
     Route::get('/queue.json', [PatientQueueController::class, 'data'])->name('queue.data');
 
@@ -82,4 +91,7 @@ Route::middleware(['auth', 'role:admin'])->prefix('admin')->name('admin.')->grou
     Route::get('/', [AdminStaffController::class, 'index'])->name('dashboard');
     Route::post('/staff', [AdminStaffController::class, 'store'])->name('staff.store');
     Route::post('/staff/{user}/remove', [AdminStaffController::class, 'destroy'])->name('staff.remove');
+
+    // Someone forgot their password: the admin sets a new one and tells them in person.
+    Route::post('/password', [AdminPasswordController::class, 'update'])->name('password.reset');
 });
