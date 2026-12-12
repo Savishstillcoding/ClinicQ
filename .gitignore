@@ -38,3 +38,8 @@ PRODUCT.md
 DEMO-SCRIPT.md
 .claude/
 .impeccable/
+HOW-IT-WORKS.md
+
+# Screenshots and other PNG images (not pushed)
+*.png
+/screenshots/

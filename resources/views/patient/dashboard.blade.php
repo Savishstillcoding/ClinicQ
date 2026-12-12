@@ -3,6 +3,7 @@
 @section('content')
     <div class="wrap patient">
         <h1 class="page-title">Hello, {{ \Illuminate\Support\Str::words(auth()->user()->name, 1, '') }}</h1>
+        <p class="fine-print"><a href="{{ route('patient.profile') }}">My details and password</a></p>
 
         {{-- Checked in today: the ticket is the most important thing, so it goes first. --}}
         @if ($queue['mine'])
@@ -73,11 +74,7 @@
                         <li @class(['is-cancelled' => $appointment->status === \App\Enums\AppointmentStatus::Cancelled])>
                             <span class="history-when">{{ $appointment->starts_at->format('D, M j, Y · g:i A') }}</span>
                             <span class="history-status">
-                                @if ($appointment->status === \App\Enums\AppointmentStatus::Booked)
-                                    {{ $appointment->starts_at->isPast() ? 'Past' : 'Booked' }}
-                                @else
-                                    {{ $appointment->status->label() }}
-                                @endif
+                                {{ $appointment->statusLabel() }}
                             </span>
                             @if ($appointment->reason)
                                 <span class="history-reason">{{ $appointment->reason }}</span>

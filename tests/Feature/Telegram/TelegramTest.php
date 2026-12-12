@@ -6,6 +6,7 @@ use App\Models\Appointment;
 use App\Models\User;
 use App\Support\ClinicQueue;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
@@ -187,7 +188,7 @@ class TelegramTest extends TestCase
 
     public function test_a_telegram_outage_never_breaks_booking(): void
     {
-        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::swap(new Factory);
         Http::fake(['api.telegram.org/*' => Http::response(['ok' => false], 502)]);
         $patient = $this->connected();
 

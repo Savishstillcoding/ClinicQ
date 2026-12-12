@@ -31,17 +31,49 @@
                             <span class="team-email">{{ $member->email }}</span>
                             <span class="team-role">{{ $member->isAdmin() ? 'Admin: everything' : 'Staff: the line and bookings' }}</span>
                         </div>
-                        @unless ($member->is(auth()->user()))
-                            <form method="POST" action="{{ route('admin.staff.remove', $member) }}"
-                                  data-confirm="Remove {{ $member->name }}? They will no longer be able to open the staff screens.">
-                                @csrf
-                                <button type="submit" class="button button-secondary">Remove<span class="visually-hidden">: {{ $member->name }}</span></button>
-                            </form>
-                        @endunless
+                        <div class="team-actions">
+                            <a class="button button-secondary" href="{{ route('admin.dashboard', ['reset' => $member->email]) }}#reset-heading">Reset password<span class="visually-hidden">: {{ $member->name }}</span></a>
+                            @unless ($member->is(auth()->user()))
+                                <form method="POST" action="{{ route('admin.staff.remove', $member) }}"
+                                      data-confirm="Remove {{ $member->name }}? They will no longer be able to open the staff screens.">
+                                    @csrf
+                                    <button type="submit" class="button button-secondary">Remove<span class="visually-hidden">: {{ $member->name }}</span></button>
+                                </form>
+                            @endunless
+                        </div>
                     </li>
                 @endforeach
             </ul>
             <p class="fine-print">Remove takes away staff access and logs them out. Their account stays, as a patient account, so nothing is lost.</p>
+        </section>
+
+        <section aria-labelledby="reset-heading">
+            <h2 id="reset-heading" class="section-heading">Reset a password</h2>
+            <p>For anyone who forgot their password: staff, admins or patients. Set a new one here and tell them in person.
+               They are logged out on every device until they log in with the new password.</p>
+            @php($resetErrors = $errors->getBag('reset'))
+            @if ($resetErrors->any())
+                <div class="notice notice-error" role="alert" tabindex="-1" id="form-errors">
+                    <p><strong>The password was not changed.</strong> Please fix what is marked below.</p>
+                </div>
+            @endif
+            <form method="POST" action="{{ route('admin.password.reset') }}" class="form" novalidate>
+                @csrf
+                <div class="field">
+                    <label for="reset-email">Email they log in with</label>
+                    <input id="reset-email" name="account_email" type="email" value="{{ old('account_email', request('reset')) }}" maxlength="255" required autocomplete="off"
+                           @if ($resetErrors->has('account_email')) aria-invalid="true" aria-describedby="reset-email-error" @endif>
+                    @if ($resetErrors->has('account_email'))<p class="field-error" id="reset-email-error">{{ $resetErrors->first('account_email') }}</p>@endif
+                </div>
+                <div class="field">
+                    <label for="reset-password">New password <span class="optional">(at least 8 characters)</span></label>
+                    <input id="reset-password" name="new_password" type="text" required autocomplete="new-password" spellcheck="false"
+                           @if ($resetErrors->has('new_password')) aria-invalid="true" aria-describedby="reset-password-error" @endif>
+                    @if ($resetErrors->has('new_password'))<p class="field-error" id="reset-password-error">{{ $resetErrors->first('new_password') }}</p>@endif
+                    <p class="fine-print">Shown as you type so you can read it out to them. Tell them in person, not in a group chat.</p>
+                </div>
+                <button type="submit" class="button button-primary button-full">Set new password</button>
+            </form>
         </section>
 
         <section aria-labelledby="add-heading">

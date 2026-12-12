@@ -71,6 +71,34 @@ The seeder skips these in production.
 Feature tests run on MySQL in the separate `clinicq_test` database, never on your dev data.
 `tests/TestCase.php` refuses to run if the database name does not end in `_test`.
 
+## What it does
+
+- **Patients:** sign up, book a day and time (nothing is saved until they press Confirm), describe how they feel, cancel, and get a live queue ticket on the day.
+- **Staff:** check in bookings, add walk-ins, Call next, Skip, Recall, Move (reschedule) a booking.
+- **Admin:** add and remove staff accounts and see the clinic hours.
+- **Waiting room:** `/board` shows the Now Serving number and the next four (numbers only, no names).
+- **Telegram:** booking, day-before, "almost your turn" and "it is your turn" messages.
+
+## Useful commands
+
+| Command | What it does |
+|---|---|
+| `php artisan clinicq:create-admin` | Create or promote a staff or admin account |
+| `php artisan clinicq:reset-password` | Set a new password for any account |
+| `php artisan clinicq:demo-data` | Reset demo patients with bookings today (`--clear-line` empties today's line) |
+| `php artisan clinicq:send-reminders` | Send the day-before Telegram reminders |
+
+## Laragon tip: project outside `www`
+
+If the project lives somewhere other than `C:\laragon\www`, link it instead of copying it
+(PowerShell, no admin needed):
+
+```
+New-Item -ItemType Junction -Path C:\laragon\www\ClinicQ -Target D:\ClinicQ
+```
+
+Then Reload Laragon and open http://clinicq.test.
+
 ## Live site
 
-Render (Docker, free) + TiDB Cloud (MySQL-compatible, free). Set up in Milestone 2.
+https://clinicq-qutt.onrender.com: Render (Docker, free) + TiDB Cloud (MySQL-compatible, free).

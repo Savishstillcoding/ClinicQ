@@ -72,22 +72,45 @@ function showNumber(el, value, emptyText) {
     ClinicQ.roll(el, after);
 }
 
-/** Ask url for fresh JSON every 5 seconds while the page is visible, and hand it to apply(). */
-function poll(url, apply) {
+/**
+ * Ask url for fresh data every 5 seconds while the page is visible, and hand it to apply().
+ * By default the answer is JSON; with { html: true } it is a page, given to apply() as a parsed document.
+ */
+function poll(url, apply, { html = false } = {}) {
     let timer;
+    let inFlight;
+    let stopped = false;
     const tick = async () => {
         clearTimeout(timer);
+        if (stopped) return;
         try {
-            const response = await fetch(url, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
-            if (response.ok) apply(await response.json());
+            inFlight = new AbortController();
+            const response = await fetch(url, {
+                headers: { Accept: html ? 'text/html' : 'application/json' },
+                credentials: 'same-origin',
+                signal: inFlight.signal,
+            });
+            // A redirect means the session ended (we landed on the log-in page): keep what we have.
+            if (response.ok && !response.redirected) {
+                apply(html ? new DOMParser().parseFromString(await response.text(), 'text/html') : await response.json());
+            }
         } catch {
             // Offline for a moment or logged out: keep the last numbers and try again later.
         }
-        if (!document.hidden) timer = setTimeout(tick, 5000);
+        if (!document.hidden && !stopped) timer = setTimeout(tick, 5000);
     };
     document.addEventListener('visibilitychange', () => {
         if (document.hidden) clearTimeout(timer);
         else tick();
+    });
+    // A form was sent (Call next, Check in...): the page is about to reload, so stop asking.
+    // A poll that finishes after the form could overwrite the session and lose the "Called 007" message.
+    // (A form that was cancelled, for example at the "Are you sure?" question, does not stop it.)
+    document.addEventListener('submit', (event) => {
+        if (event.defaultPrevented) return;
+        stopped = true;
+        clearTimeout(timer);
+        inFlight?.abort();
     });
     timer = setTimeout(tick, 5000);
 }
@@ -104,6 +127,37 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!window.confirm(form.dataset.confirm)) event.preventDefault();
         });
     });
+
+    // Privacy notice pop-up: shown on a guest's first visit until they press "I understand",
+    // and whenever the footer "Privacy notice" link is clicked.
+    const privacy = document.getElementById('privacy-dialog');
+    if (privacy && typeof privacy.showModal === 'function') {
+        const seenKey = 'clinicq-privacy-seen';
+        const seen = () => { try { return localStorage.getItem(seenKey) === '1'; } catch { return false; } };
+
+        // On the first visit it can only be closed with the button, so it is really read.
+        privacy.addEventListener('cancel', (event) => {
+            if (!seen()) event.preventDefault();
+        });
+        privacy.addEventListener('close', () => {
+            if (privacy.returnValue !== 'accept') return;
+            try { localStorage.setItem(seenKey, '1'); } catch { /* private browsing: ask again next time */ }
+        });
+
+        const open = () => {
+            privacy.returnValue = '';
+            privacy.showModal();
+        };
+
+        document.querySelectorAll('[data-privacy-open]').forEach((link) => {
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                open();
+            });
+        });
+
+        if (privacy.hasAttribute('data-privacy-first-visit') && !seen()) open();
+    }
 
     // Show / hide password buttons (helps older patients check what they typed).
     document.querySelectorAll('[data-toggle-password]').forEach((button) => {
@@ -142,6 +196,22 @@ document.addEventListener('DOMContentLoaded', () => {
                 : '<li class="is-empty">No one waiting</li>';
             if (list.innerHTML.replace(/\s/g, '') !== items.replace(/\s/g, '')) list.innerHTML = items;
         });
+    }
+
+    // Staff screen: re-read this same page and swap in the parts that changed (counts, now serving,
+    // waiting list, skipped, bookings). The server draws them, so names stay escaped by Blade.
+    // A part is left alone while someone is using it (focus inside), so a click is never lost mid-press.
+    const liveRegions = document.querySelectorAll('[data-live-region]');
+    if (liveRegions.length) {
+        poll(window.location.href, (fresh) => {
+            liveRegions.forEach((region) => {
+                const next = fresh.querySelector(`[data-live-region="${region.dataset.liveRegion}"]`);
+                if (!next || region.contains(document.activeElement)) return;
+                if (region.innerHTML.replace(/\s+/g, ' ') !== next.innerHTML.replace(/\s+/g, ' ')) {
+                    region.innerHTML = next.innerHTML;
+                }
+            });
+        }, { html: true });
     }
 
     // Demo counters (home page): tick from data-roll-from up to data-roll-to once, when seen.

@@ -4,8 +4,8 @@ namespace App\Http\Controllers\Patient;
 
 use App\Http\Controllers\Controller;
 use App\Models\QueueEntry;
-use App\Support\ClinicQueue;
 use App\Models\User;
+use App\Support\ClinicQueue;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
